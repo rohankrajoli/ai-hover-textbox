@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "AI Voice Study Assistant",
+  "version": "1.0.0",
+  "description": "Ask study questions with voice or text and get AI-generated answers in a Chrome popup.",
+  "action": {
+    "default_title": "AI Voice Study Assistant",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "scripting",
+    "system.display",
+    "tabs",
+    "windows"
+  ],
+  "host_permissions": [
+    "https://api.sambanova.ai/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["overlay.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-overlay": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Toggle AI assistant overlay"
+    }
+  }
+}

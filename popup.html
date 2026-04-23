@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Voice Study Assistant</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial,
+        "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 420px;
+      height: 640px;
+      background: #000;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    #app {
+      background: #050505;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 12px;
+      gap: 8px;
+    }
+
+    /* ── Answer drop area (always fills remaining space) ─────────────── */
+    .aivsa-drop {
+      flex: 1;
+      overflow-y: auto;
+      border-radius: 14px;
+      color: #fff;
+      text-shadow: 0 1px 6px #000, 0 0 12px #000;
+      padding: 14px 16px;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      min-height: 0;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* ── Settings sheet ──────────────────────────────────────────────── */
+    .aivsa-sheet {
+      border-radius: 18px;
+      border: none;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 12px;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .aivsa-sheet[data-open="true"] {
+      display: block;
+    }
+
+    .aivsa-sheet-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .aivsa-field {
+      flex: 1;
+    }
+
+    .aivsa-label {
+      display: block;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 700;
+      color: white;
+
+      margin: 10px 0 6px;
+    }
+
+    .aivsa-input,
+    .aivsa-range {
+      width: 100%;
+    }
+
+    .aivsa-input {
+      height: 38px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: #fff;
+    
+      padding: 0 10px;
+      outline: none;
+      font-size: 12px;
+    }
+
+    .aivsa-input::placeholder {
+      color: white;
+    }
+
+    .aivsa-minirow {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .aivsa-chip {
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #fff;
+
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .aivsa-chip:disabled {
+      opacity: 0;
+      cursor: not-allowed;
+    }
+
+    .aivsa-value {
+      min-width: 44px;
+      text-align: right;
+      font-size: 11px;
+      color: white;
+      text-shadow: 0 1px 4px #000;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Bar ─────────────────────────────────────────────────────────── */
+    .aivsa-bar {
+      width: 100%;
+      max-width: 640px;
+      height: 60px;
+      border-radius: 999px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(16, 16, 16, 0.96);
+      flex-shrink: 0;
+    }
+
+    .aivsa-plus, .aivsa-mic-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1;
+      user-select: none;
+      flex-shrink: 0;
+      box-shadow: none;
+      position: relative;
+    }
+
+    .aivsa-plus.active {
+      transform: translateX(-12px);
+    }
+
+    .aivsa-mic-btn.listening::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f00;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      box-shadow: none;
+    }
+
+    .aivsa-mic-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: #ffffff;
+    }
+
+    .aivsa-transparency-panel {
+      width: 0;
+      overflow: hidden;
+      transition: width 0.25s ease, opacity 0.2s ease;
+      opacity: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .aivsa-transparency-panel.open {
+      width: 140px;
+      opacity: 1;
+    }
+
+    .aivsa-inputbar {
+      flex: 1;
+      height: 44px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      outline: none;
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      border-radius: 12px;
+      min-width: 0;
+      padding: 0 14px;
+    }
+
+    .aivsa-inputbar::placeholder {
+      color: #ddd;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .aivsa-inputbar {
+      flex: 1;
+      height: 36px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #fff;
+      font-size: 13px;
+      
+      min-width: 0;
+    }
+
+    .aivsa-inputbar::placeholder {
+      color: white;
+    }
+
+    .aivsa-send {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #fff;
+      
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .aivsa-send:disabled {
+      opacity: 0;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+
+    <div class="aivsa-drop" id="aivsa-drop"></div>
+
+    <div class="aivsa-sheet" id="aivsa-sheet" data-open="false">
+      <div class="aivsa-sheet-row">
+        <div class="aivsa-field">
+          <label class="aivsa-label" for="aivsa-model">Model</label>
+          <input id="aivsa-model" class="aivsa-input" type="text" placeholder="Meta-Llama-3.1-8B-Instruct" />
+        </div>
+      </div>
+
+      <div class="aivsa-minirow">
+        <button class="aivsa-mic-btn" type="button" aria-label="Start voice">🎤</button>
+      </div>
+    </div>
+
+    <div class="aivsa-bar">
+      <button class="aivsa-plus" type="button" id="aivsa-plus" aria-label="Toggle transparency">+</button>
+      <div class="aivsa-transparency-panel" id="aivsa-transparency-panel" aria-hidden="true">
+        <input id="aivsa-opacity" class="aivsa-range" type="range" min="0" max="0.95" step="0.05" value="0" />
+        <div class="aivsa-value" id="aivsa-opacity-value">0%</div>
+      </div>
+      <button class="aivsa-mic-btn" type="button" id="aivsa-mic" aria-label="Start voice">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 14 0h-2zm-5 8a7 7 0 0 0 7-7h2a9 9 0 0 1-18 0h2a7 7 0 0 0 7 7z" />
+        </svg>
+      </button>
+      <input id="aivsa-question" class="aivsa-inputbar" type="text" placeholder="Ask AI" />
+      <button class="aivsa-send" type="button" id="aivsa-ask" aria-label="Send">&#8593;</button>
+    </div>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
